@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>English 5 Speaking</title>
+
+<style>
+body{
+ font-family:"Comic Sans MS",Arial,sans-serif;
+ background:linear-gradient(135deg,#e3f2fd,#ffffff);
+ margin:0;padding:12px
+}
+.container{
+ max-width:960px;margin:auto;
+ background:#fff;padding:18px;
+ border-radius:22px;
+ box-shadow:0 10px 25px rgba(0,0,0,.25)
+}
+h1{text-align:center;color:#0d47a1}
+.card{
+ background:#f5fbff;
+ padding:14px;margin-top:14px;
+ border-radius:16px;
+ border:2px dashed #90caf9
+}
+input,select,textarea{
+ width:100%;padding:10px;
+ border-radius:12px;
+ border:2px solid #90caf9;
+ margin-top:6px;font-size:15px
+}
+button{
+ width:100%;padding:12px;
+ margin-top:10px;
+ background:#1565c0;color:#fff;
+ border:none;border-radius:22px;
+ font-size:16px
+}
+.unit-title{
+ background:#ffeb3b;
+ padding:8px;border-radius:14px;
+ text-align:center;font-weight:bold
+}
+.bad{color:#d32f2f;font-weight:bold}
+.good{color:#1b5e20;font-weight:bold;cursor:pointer}
+.certificate{
+ display:none;margin-top:22px;
+ padding:22px;border-radius:20px;
+ background:linear-gradient(135deg,#fffde7,#ffffff);
+ border:6px double #fbc02d;
+ text-align:center
+}
+.star{font-size:26px}
+.footer{font-weight:bold;color:#6a1b9a}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h1>🎤 English 5 Speaking Practice</h1>
+
+<button onclick="openTeacher()">👩‍🏫 Teacher Dashboard</button>
+
+<div class="card">
+<input id="studentName" placeholder="Student name">
+<input id="studentClass" placeholder="Class (5/3)">
+</div>
+
+<div class="card">
+<select id="mode">
+<option value="unit">Speaking by Unit</option>
+<option value="free">Free Speaking</option>
+</select>
+</div>
+
+<div class="card">
+<select id="unit"></select>
+<div class="unit-title" id="unitTitle"></div>
+<p><b>📘 Sample (SGK – đọc tham khảo):</b></p>
+<p id="sampleText"></p>
+<button onclick="speak(sampleText.innerText)">▶ Listen sample</button>
+</div>
+
+<div class="card">
+<textarea id="studentText" rows="3"
+placeholder="Press the microphone and speak..."></textarea>
+<button onclick="startSpeak()">🎙 Start speaking</button>
+</div>
+
+<div class="card">
+<h3>🤖 Feedback (sửa bài nói của HS)</h3>
+<div id="feedback"></div>
+</div>
+
+<div class="card">
+<button onclick="exportExcel()">📊 Export Excel</button>
+<button onclick="showRanking()">🏆 Ranking</button>
+</div>
+
+<div class="certificate" id="certificate">
+<h2>🏅 CERTIFICATE OF ENGLISH SPEAKING</h2>
+<h3 id="cName"></h3>
+<p id="cClass"></p>
+<p id="cUnit"></p>
+<p id="cDate"></p>
+<div class="star" id="cStar"></div>
+<p>🌟 Keep practising English every day!</p>
+<div class="footer">
+<strong>By Mrs Tran Thi Kim Yen and Mrs Pham Thi Ngoc Bich</strong>
+</div>
+</div>
+
+</div>
+
+<audio id="clap" src="https://www.soundjay.com/human/applause-8.mp3"></audio>
+
+<script>
+/* ===== VOICE ===== */
+function speak(t){
+ let u=new SpeechSynthesisUtterance(t);
+ u.lang="en-GB"; u.rate=0.8;
+ speechSynthesis.speak(u);
+}
+
+/* ===== DATA ===== */
+let progressData=[], lastScore=100, starScore=4;
+
+/* ===== UNITS – ĐÚNG MẪU SGK ===== */
+const units={
+5:{
+ title:"Unit 5: My future job",
+ sample:"I’m Nam. I’m in Class 5A. I would like to be a teacher because I would like to teach children. Teaching is interesting.",
+ corrections:{
+  "want":"would like",
+  "wanna":"would like"
+ }
+},
+6:{
+ title:"Unit 6: Our school rooms",
+ sample:"Go past the library. The computer room is on your left. It is on the second floor.",
+ corrections:{
+  "no pass":"go past",
+  "pass":"go past",
+  "turn left":"on your left"
+ }
+},
+1:{
+ title:"Unit 1: All about me",
+ sample:"I’m Hoang. I’m in Class 5/3. I live in the countryside. I like football. My favourite food is chicken.",
+ corrections:{}
+}
+};
+
+/* LOAD UNIT */
+const unitSel=document.getElementById("unit");
+Object.keys(units).forEach(u=>{
+ unitSel.innerHTML+=`<option value="${u}">Unit ${u}</option>`;
+});
+unitSel.onchange=loadUnit;
+loadUnit();
+
+function loadUnit(){
+ unitTitle.innerText=units[unitSel.value].title;
+ sampleText.innerText=units[unitSel.value].sample;
+}
+
+/* SPEECH */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const recog=new SR(); recog.lang="en-GB";
+
+function startSpeak(){recog.start();}
+
+recog.onresult=e=>{
+ let said=e.results[0][0].transcript.toLowerCase();
+ studentText.value=said;
+ checkSpeech(said);
+};
+
+function checkSpeech(said){
+ feedback.innerHTML="";
+ let fixed=false;
+ let map=units[unitSel.value].corrections;
+
+ for(let wrong in map){
+  if(said.includes(wrong)){
+   fixed=true;
+   feedback.innerHTML+=`
+   ❌ <span class="bad">${wrong}</span>
+   → 🔊 <span class="good" onclick="speak('${map[wrong]}')">${map[wrong]}</span><br>`;
+  }
+ }
+
+ if(!fixed){
+  feedback.innerHTML="✅ Very good! No mistakes.";
+  lastScore=100; starScore=4;
+ }else{
+  lastScore=80; starScore=3;
+ }
+
+ progressData.push({
+  name:studentName.value,
+  class:studentClass.value,
+  unit:units[unitSel.value].title,
+  date:new Date().toLocaleDateString(),
+  score:lastScore+"%",
+  stars:starScore
+ });
+
+ clap.play();
+ showCert();
+}
+
+function showCert(){
+ certificate.style.display="block";
+ cName.innerText=studentName.value;
+ cClass.innerText="Class: "+studentClass.value;
+ cUnit.innerText=units[unitSel.value].title;
+ cDate.innerText="Date: "+new Date().toLocaleDateString();
+ cStar.innerText="⭐".repeat(starScore);
+}
+
+/* EXCEL */
+function exportExcel(){
+ let csv="Name,Class,Unit,Date,Score,Stars\n";
+ progressData.forEach(r=>{
+  csv+=`${r.name},${r.class},${r.unit},${r.date},${r.score},${r.stars}\n`;
+ });
+ let b=new Blob([csv],{type:"text/csv"});
+ let a=document.createElement("a");
+ a.href=URL.createObjectURL(b);
+ a.download="English5_Progress.csv";
+ a.click();
+}
+
+/* RANKING */
+function showRanking(){
+ let rank={};
+ progressData.forEach(r=>{
+  if(!rank[r.name]) rank[r.name]=0;
+  rank[r.name]+=parseInt(r.score);
+ });
+ let arr=Object.entries(rank).sort((a,b)=>b[1]-a[1]);
+ let txt="🏆 RANKING\n";
+ arr.forEach((r,i)=>txt+=`${i+1}. ${r[0]} – ${r[1]} points\n`);
+ alert(txt);
+}
+
+/* TEACHER */
+function openTeacher(){
+ let w=window.open("","Teacher","width=900,height=600");
+ let h="<h2>Teacher Dashboard</h2><table border='1'><tr><th>Name</th><th>Unit</th><th>Date</th><th>Score</th><th>Stars</th></tr>";
+ progressData.forEach(r=>{
+  h+=`<tr><td>${r.name}</td><td>${r.unit}</td><td>${r.date}</td><td>${r.score}</td><td>${"⭐".repeat(r.stars)}</td></tr>`;
+ });
+ h+="</table>";
+ w.document.write(h);
+}
+</script>
+</body>
+</html>
